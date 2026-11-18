@@ -544,6 +544,10 @@
         .chip-nuevo { background: #fff3e0; color: #b9770e; font-weight: 700; }
         .pl-tallas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 14px; }
         .pl-talla b { font-size: 1.8rem; }
+        .pl-tit { font-weight: 800; font-size: 0.95rem; margin: 0 0 8px 2px; color: var(--text); }
+        .pl-grupo { margin-bottom: 4px; }
+        .prod-tabs { margin: -4px 0 14px; }
+        .prod-tabs .tab { flex: 1; }
         body.desk .pl-ventas { display: flex; flex-direction: column; min-height: 0; }
         body.desk .pl-ventas .tabla-caja { flex: 1; min-height: 0; overflow: auto; }
         .pl-compra { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -855,7 +859,10 @@ En el concepto escriba el nombre del alumno, por favor.`;
             DATA.playeras = d.playeras || null;
             if (DATA.playeras) { const py = DATA.playeras;   // por si una talla llega como fecha ("10-12" que Sheets convirtió)
                 (py.ventas || []).concat(py.compras || []).forEach(v => v.talla = arreglarTalla(v.talla));
-                py.tallas = [...new Set((py.tallas || []).map(arreglarTalla))]; }
+                py.tallas = [...new Set((py.tallas || []).map(arreglarTalla))];
+                py.productos = py.productos || { Playera: { tallas: py.tallas, precio: py.precio, costo: py.costo } };
+                Object.values(py.productos).forEach(x => x.tallas = [...new Set((x.tallas || []).map(arreglarTalla))]);
+                (py.ventas || []).concat(py.compras || []).forEach(v => v.producto = v.producto || 'Playera'); }
             DATA.gastosFijos = d.gastosFijos || [];
             DATA.pagos = d.pagos || [];
             RESULTADO = d.resultado || null;
@@ -1033,7 +1040,7 @@ En el concepto escriba el nombre del alumno, por favor.`;
                     <button class="limpiar" id="limpiar" onclick="$('buscar').value=''; buscar('')">✕</button>
                 </div>
                 <div id="resultados"></div>
-                ${esAdmin() && !DESK && DATA.actividades ? `<div class="dos oculta-busqueda" style="margin-bottom:16px"><button class="btn-tienda" style="margin:0" onclick="ir('#/actividades')"><span>🎉</span> Actividades</button><button class="btn-tienda" style="margin:0" onclick="ir('#/playeras')"><span>👕</span> Playeras</button></div>` : ''}
+                ${esAdmin() && !DESK && DATA.actividades ? `<div class="dos oculta-busqueda" style="margin-bottom:16px"><button class="btn-tienda" style="margin:0" onclick="ir('#/actividades')"><span>🎉</span> Actividades</button><button class="btn-tienda" style="margin:0" onclick="ir('#/playeras')"><span>👕</span> Merch</button></div>` : ''}
                 ${DATA.tienda && !DESK ? `<button class="btn-tienda oculta-busqueda" onclick="ir('#/vender')"><span>🛍️</span> Tienda${pendTienda().length ? ` <small>· ${pendTienda().length} por enviar</small>` : ''}<span class="chev" style="margin-left:auto">›</span></button>` : ''}
                 ${tabsMaestras(grupos)}
                 <div id="gruposGrid" class="grid">${grupos.map((g, i) => {
@@ -2265,7 +2272,7 @@ En el concepto escriba el nombre del alumno, por favor.`;
                     ${it('#/maestras', '👩‍🏫', 'Maestras', r === 'maestras')}
                     ${it('#/tienda', '🛍️', 'Tienda', r === 'tienda' || r === 'vender')}
                     ${it('#/actividades', '🎉', 'Actividades', r === 'actividades')}
-                    ${it('#/playeras', '👕', 'Playeras', r === 'playeras')}
+                    ${it('#/playeras', '👕', 'Merch', r === 'playeras')}
                     ${it('#/gastos', '💸', 'Gastos', r === 'gastos')}
                     ${it('#/vacaciones', '🏖️', 'Vacaciones', r === 'vacaciones')}
                     ${it('#/nuevo', '➕', 'Nuevo alumno', r === 'nuevo')}
@@ -2706,18 +2713,18 @@ En el concepto escriba el nombre del alumno, por favor.`;
             const ingC = c => suma(MS, m => ingresosMes(m, c)), brutoC = c => suma(MS, m => brutoMes(m, c));
             const conAdeudo = DATA.alumnos.filter(a => a.pago && a.pago.adeudo > 0).length;
             // Fuentes de ingreso (renglones fijos) y en qué se va (maestras, otros gastos, ganancia)
-            const fijos = ['Mensualidad', 'Inscripción', 'Material', 'Tienda', 'Actividades', 'Playeras'];
+            const fijos = ['Mensualidad', 'Inscripción', 'Material', 'Tienda', 'Actividades', 'Merch'];
             const fuentes = [
                 { txt: 'Mensualidades', v: ingC('Mensualidad'), c: '#2a78d6' },
                 { txt: 'Inscripciones', v: ingC('Inscripción'), c: '#eb6834' },
                 { txt: 'Material <small>(ganancia)</small>', v: ingC('Material'), c: '#1baf7a', sub: `de ${dinero(brutoC('Material'))} cobrados` },
                 { txt: 'Tienda <small>(ganancia)</small>', v: ingC('Tienda'), c: '#eda100', sub: `de ${dinero(brutoC('Tienda'))} vendidos` },
                 { txt: 'Actividades', v: ingC('Actividades'), c: '#e34948' },
-                { txt: 'Playeras', v: ingC('Playeras'), c: '#95a5a6' },
+                { txt: 'Merch <small>(playeras y sudaderas)</small>', v: ingC('Merch'), c: '#95a5a6' },
                 { txt: 'Otros ingresos', v: Math.max(0, Math.round((ing - fijos.reduce((t, c) => t + ingC(c), 0)) * 100) / 100), c: '#95a5a6' }
             ];
             // En la dona, playeras y otros ingresos van juntos (gris); en Métricas, cada uno en su renglón
-            const fuentesDona = fuentes.slice(0, 5).concat([{ txt: 'Playeras y otros', v: fuentes[5].v + fuentes[6].v, c: '#95a5a6' }]);
+            const fuentesDona = fuentes.slice(0, 5).concat([{ txt: 'Merch y otros', v: fuentes[5].v + fuentes[6].v, c: '#95a5a6' }]);
             const usos = [
                 { txt: 'Maestras', v: maestrasMes, c: '#4a3aa7' },
                 { txt: 'Otros gastos', v: gas - maestrasMes, c: '#e87ba4', sub: gastosPorCat(MS) },
@@ -3861,39 +3868,45 @@ En el concepto escriba el nombre del alumno, por favor.`;
         }
 
         // =====================================================================
-        //  PLAYERAS DE LA ESCUELA — inventario por talla
+        //  MERCH DE LA ESCUELA (playeras y sudaderas) — inventario por talla
         // =====================================================================
-        let PL_LISTA = [];
-        function stockPlayeras() {
-            const py = DATA.playeras || { ventas: [], compras: [], tallas: [] }, st = {};
-            py.tallas.forEach(t => st[t] = { compradas: 0, vendidas: 0 });
-            py.compras.forEach(c => { st[c.talla] = st[c.talla] || { compradas: 0, vendidas: 0 }; st[c.talla].compradas += c.cantidad; });
-            py.ventas.forEach(v => { st[v.talla] = st[v.talla] || { compradas: 0, vendidas: 0 }; st[v.talla].vendidas++; });
+        const MERCH = { Playera: { ico: '👕', plural: 'Playeras' }, Sudadera: { ico: '🧥', plural: 'Sudaderas' } };
+        const prodCfg = prod => ((DATA.playeras || {}).productos || {})[prod] || { tallas: [], precio: 0, costo: 0 };
+        let PL_LISTA = [], PV_PROD = 'Playera';
+        function stockPlayeras(prod) {
+            const py = DATA.playeras || { ventas: [], compras: [] }, st = {};
+            prodCfg(prod).tallas.forEach(t => st[t] = { compradas: 0, vendidas: 0 });
+            py.compras.filter(c => c.producto === prod).forEach(c => { st[c.talla] = st[c.talla] || { compradas: 0, vendidas: 0 }; st[c.talla].compradas += c.cantidad; });
+            py.ventas.filter(v => v.producto === prod).forEach(v => { st[v.talla] = st[v.talla] || { compradas: 0, vendidas: 0 }; st[v.talla].vendidas++; });
             return st;
         }
         function vistaPlayeras() {
             if (!esAdmin()) { location.replace('#/'); return; }
             const py = DATA.playeras || { ventas: [], compras: [], tallas: [], precio: 0 };
-            header('👕 Playeras', !DESK, `<button class="btn-mini" onclick="formVentaPlayera()">➕${DESK ? ' Venta' : ''}</button><button class="btn-mini" onclick="formCompraPlayeras()">📦${DESK ? ' Compra' : ''}</button><button class="btn-mini" onclick="formConfigPlayeras()">⚙️</button>`);
+            header('👕 Merch', !DESK, `<button class="btn-mini" onclick="formVentaPlayera()">➕${DESK ? ' Venta' : ''}</button><button class="btn-mini" onclick="formCompraPlayeras()">📦${DESK ? ' Compra' : ''}</button><button class="btn-mini" onclick="formConfigPlayeras()">⚙️</button>`);
             if (DESK) lleno();
-            const st = stockPlayeras();
             PL_LISTA = py.ventas.slice().sort((a, b) => (a.entregada - b.entregada) || (a.fecha < b.fecha ? 1 : -1));
             const porEntregar = py.ventas.filter(v => !v.entregada).length, porCobrar = py.ventas.reduce((t, v) => t + Math.max(0, v.precio - v.pagado), 0);
+            const sinPrecio = Object.keys(MERCH).filter(p => !prodCfg(p).precio).map(p => MERCH[p].plural.toLowerCase());
+            const tiles = prod => { const st = stockPlayeras(prod);
+                return `<div class="pl-grupo"><div class="pl-tit">${MERCH[prod].ico} ${MERCH[prod].plural}</div><div class="pl-tallas">${Object.keys(st).map(t => { const ex = st[t].compradas - st[t].vendidas;
+                    return `<div class="kpi pl-talla"><span>Talla ${esc(t)}</span><b style="color:${ex <= 0 ? '#c0392b' : ex <= 2 ? '#b9770e' : ''}">${ex}</b><span>en existencia · ${st[t].vendidas} vendida${st[t].vendidas === 1 ? '' : 's'}</span></div>`; }).join('')}</div></div>`; };
+            const art = v => `${MERCH[v.producto] ? MERCH[v.producto].ico : '👕'}`;
             main(`
-                <div class="pl-tallas">${Object.keys(st).map(t => { const ex = st[t].compradas - st[t].vendidas;
-                    return `<div class="kpi pl-talla"><span>Talla ${esc(t)}</span><b style="color:${ex <= 0 ? '#c0392b' : ex <= 2 ? '#b9770e' : ''}">${ex}</b><span>en existencia · ${st[t].vendidas} vendida${st[t].vendidas === 1 ? '' : 's'}</span></div>`; }).join('')}</div>
-                ${!py.precio ? '<div class="aviso" style="margin:0 0 12px">⚙️ Pon el precio de la playera con el botón ⚙️ para que se llene solo al vender.</div>' : ''}
+                ${Object.keys(MERCH).map(tiles).join('')}
+                ${sinPrecio.length ? `<div class="aviso" style="margin:0 0 12px">⚙️ Pon el precio de ${sinPrecio.join(' y ')} con el botón ⚙️ para que se llene solo al vender.</div>` : ''}
                 <div class="res-card pl-ventas">
                     <div class="res-tit"><b>Ventas</b><span class="sub" style="margin:0">${porEntregar} por entregar · ${dinero(porCobrar)} por cobrar</span></div>
                     ${PL_LISTA.length && !DESK ? `<div class="lista" style="margin-top:0;box-shadow:none">${PL_LISTA.map((v, k) => `<div class="fila" style="cursor:default;padding:12px 4px">
-                            <span class="inv-emoji" style="font-size:1rem;font-weight:800">${esc(v.talla)}</span>
+                            <span class="inv-emoji" style="font-size:0.9rem;font-weight:800;line-height:1.1;text-align:center">${art(v)}<br>${esc(v.talla)}</span>
                             <span class="fila-nom">${esc(v.nombre)}<br><span class="res-grupo">${v.fecha ? fFecha(v.fecha) : 'Historial'} · ${v.pagado >= v.precio ? 'pagada' : `<b class="rojo">debe ${dinero(v.precio - v.pagado)}</b>`}${v.act && actividad(v.act) ? ' · 🎉 ' + esc(actividad(v.act).nombre) : ''}</span></span>
                             ${v.entregada ? '<span title="Entregada">✅</span>' : `<button class="btn-mini" onclick="entregarPlayera(${k})">Entregar</button>`}
                             <button class="inv-btn gris" onclick="formVentaPlayera(${k})">✏️</button></div>`).join('')}</div>`
                     : PL_LISTA.length ? `<div class="tabla-caja"><table class="tabla compacta" style="box-shadow:none">
-                        <thead><tr><th>Fecha</th><th>Nombre</th><th>Talla</th><th class="num">Precio</th><th class="num">Pagó</th><th>Entrega</th><th></th></tr></thead>
+                        <thead><tr><th>Fecha</th><th>Nombre</th><th>Artículo</th><th>Talla</th><th class="num">Precio</th><th class="num">Pagó</th><th>Entrega</th><th></th></tr></thead>
                         <tbody>${PL_LISTA.map((v, k) => `<tr style="cursor:default"><td style="white-space:nowrap">${v.fecha ? fFecha(v.fecha) : '<span class="t-sub" style="margin:0">Historial</span>'}</td>
                             <td><b>${esc(v.nombre)}</b>${v.act && actividad(v.act) ? `<span class="t-sub">🎉 ${esc(actividad(v.act).nombre)}</span>` : ''}</td>
+                            <td style="white-space:nowrap">${art(v)} ${esc(v.producto)}</td>
                             <td>${esc(v.talla)}</td><td class="num">${dinero(v.precio)}</td>
                             <td class="num">${v.pagado >= v.precio ? dinero(v.pagado) : `<b class="rojo">${dinero(v.pagado)}</b>`}</td>
                             <td>${v.entregada ? '✅ Entregada' : `<button class="btn-mini" onclick="entregarPlayera(${k})">📦 Entregar</button>`}</td>
@@ -3901,35 +3914,51 @@ En el concepto escriba el nombre del alumno, por favor.`;
                       : '<div class="vacio" style="padding:30px 10px">Sin ventas registradas.</div>'}
                 </div>`);
         }
+        // Botones para elegir Playera / Sudadera dentro de los formularios
+        const tabsProd = (sel, fn, bloqueado) => `<div class="tabs prod-tabs">${Object.keys(MERCH).map(p => `<button class="tab ${p === sel ? 'sel' : ''}" ${bloqueado && p !== sel ? 'disabled style="opacity:.4"' : ''} onclick="${fn}('${p}')">${MERCH[p].ico} ${p}</button>`).join('')}</div>`;
         function formVentaPlayera(k) {
-            const v = k != null ? PL_LISTA[k] : null, py = DATA.playeras;
+            const v = k != null ? PL_LISTA[k] : null;
+            PV_PROD = v ? v.producto : (PV_PROD || 'Playera');
             const alumnos = DATA.alumnos.slice().sort((x, y) => comparar(x.alumno, y.alumno));
             $('modalIn').innerHTML = `
-                <h2>${v ? '✏️ Editar venta' : '👕 Vender playera'}</h2>
+                <h2>${v ? '✏️ Editar venta' : '🛒 Vender merch'}</h2>
+                ${tabsProd(PV_PROD, 'cambiarProdVenta', v && v.act)}
                 <div class="campo"><label>Nombre</label><input id="pvNom" list="listaAlumnosPl" value="${esc(v ? v.nombre : '')}" placeholder="Alumno, maestra o niño de una actividad">
                     <datalist id="listaAlumnosPl">${alumnos.map(x => `<option value="${esc(x.alumno)}">${esc(x.grupo)}</option>`).join('')}</datalist></div>
                 <div class="dos">
-                    <div class="campo"><label>Talla</label><select id="pvTalla">${py.tallas.concat(v && !py.tallas.includes(v.talla) ? [v.talla] : []).map(t => `<option ${v && v.talla === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
-                    <div class="campo"><label>Precio</label><input id="pvPrecio" inputmode="decimal" value="${v ? v.precio : (py.precio || '')}" oninput="${v ? '' : "$('pvPag').value = this.value"}"></div>
+                    <div class="campo"><label>Talla</label><select id="pvTalla"></select></div>
+                    <div class="campo"><label>Precio</label><input id="pvPrecio" inputmode="decimal" value="${v ? v.precio : ''}" oninput="${v ? '' : "$('pvPag').value = this.value"}"></div>
                 </div>
                 <div class="dos">
-                    <div class="campo"><label>Pagó</label><input id="pvPag" inputmode="decimal" value="${v ? v.pagado : (py.precio || '')}"></div>
+                    <div class="campo"><label>Pagó</label><input id="pvPag" inputmode="decimal" value="${v ? v.pagado : ''}"></div>
                     <div class="campo"><label>Fecha de compra</label><input id="pvFecha" type="date" value="${v ? v.fecha : hoy()}"></div>
                 </div>
                 ${v && !v.fecha ? '<p class="ayuda" style="margin:-6px 0 10px;text-align:left">Si no sabes la fecha, déjala vacía y se queda como "Historial".</p>' : ''}
                 <label class="check"><input type="checkbox" id="pvEnt" ${v && v.entregada ? 'checked' : ''}> <span>Ya se entregó</span></label>
                 <button class="btn-main btn-verde" onclick="guardarVentaPlForm(${k != null ? k : -1})">💾 Guardar</button>
                 <button class="btn-main btn-gris" onclick="cerrarModal()">Cancelar</button>`;
+            llenarProdVenta(v, !v);
             $('modal').classList.add('show');
+        }
+        // Tallas y precio según el producto elegido
+        function llenarProdVenta(v, ponPrecio) {
+            const cfg = prodCfg(PV_PROD), tallas = cfg.tallas.concat(v && v.producto === PV_PROD && !cfg.tallas.includes(v.talla) ? [v.talla] : []);
+            $('pvTalla').innerHTML = tallas.map(t => `<option ${v && v.talla === t ? 'selected' : ''}>${esc(t)}</option>`).join('');
+            if (ponPrecio) { $('pvPrecio').value = cfg.precio || ''; $('pvPag').value = cfg.precio || ''; }
+        }
+        function cambiarProdVenta(p) {
+            PV_PROD = p;
+            document.querySelectorAll('.prod-tabs .tab').forEach(b => b.classList.toggle('sel', b.textContent.includes(p)));
+            llenarProdVenta(null, true);
         }
         async function guardarVentaPlForm(k) {
             const v = k >= 0 ? PL_LISTA[k] : null;
             const nombre = $('pvNom').value.trim(), al = DATA.alumnos.find(x => x.alumno === nombre);
-            const venta = { fila: v ? v.fila : 0, nombreAnterior: v ? v.nombre : '', nombre, idAlumno: al ? al.id : (v ? v.idAlumno : ''), talla: $('pvTalla').value,
+            const venta = { fila: v ? v.fila : 0, nombreAnterior: v ? v.nombre : '', nombre, idAlumno: al ? al.id : (v ? v.idAlumno : ''), talla: $('pvTalla').value, producto: PV_PROD,
                 precio: aNum($('pvPrecio').value) || 0, pagado: aNum($('pvPag').value) || 0, entregada: $('pvEnt').checked, act: v ? v.act : '', fecha: $('pvFecha').value, fijarFecha: true };
             if (!nombre) return alert('Escribe el nombre.');
             if (!(await enviar({ accion: 'guardarVentaPlayera', venta }))) return;
-            toast('✅ Playera guardada'); render();
+            toast(`✅ ${PV_PROD} guardada`); render();
         }
         async function entregarPlayera(k) {
             const v = PL_LISTA[k];
@@ -3938,48 +3967,54 @@ En el concepto escriba el nombre del alumno, por favor.`;
         }
         async function borrarPlayeraUI(k) {
             const v = PL_LISTA[k];
-            if (!confirm(`¿Borrar la venta de playera de ${v.nombre} (talla ${v.talla})?`)) return;
+            if (!confirm(`¿Borrar la venta de ${v.producto.toLowerCase()} de ${v.nombre} (talla ${v.talla})?`)) return;
             if (!(await enviar({ accion: 'borrarVentaPlayera', fila: v.fila, nombre: v.nombre }))) return;
             toast('Venta borrada'); render();
         }
-        function formCompraPlayeras() {
-            const py = DATA.playeras;
+        let PC_PROD = 'Playera';
+        function formCompraPlayeras(prod) {
+            PC_PROD = prod || PC_PROD;
+            const cfg = prodCfg(PC_PROD);
             $('modalIn').innerHTML = `
-                <h2>📦 Compra de playeras</h2>
+                <h2>📦 Compra de merch</h2>
+                ${tabsProd(PC_PROD, 'formCompraPlayeras')}
                 <div class="dos">
                     <div class="campo"><label>Fecha</label><input id="pcFecha" type="date" value="${hoy()}"></div>
-                    <div class="campo"><label>Costo por pieza</label><input id="pcCosto" inputmode="decimal" value="${py.costo || ''}" placeholder="$0"></div>
+                    <div class="campo"><label>Costo por pieza</label><input id="pcCosto" inputmode="decimal" value="${cfg.costo || ''}" placeholder="$0"></div>
                 </div>
-                <div class="campo"><label>Piezas por talla</label>
-                    <div class="pl-compra">${py.tallas.map((t, k) => `<div><span>${esc(t)}</span><input id="pcT${k}" inputmode="numeric" placeholder="0"></div>`).join('')}</div></div>
-                <p class="ayuda" style="text-align:left;margin-top:-4px">Se suma a la existencia y el total se registra en 💸 Gastos (categoría Playeras).</p>
+                <div class="campo"><label>${MERCH[PC_PROD].plural}: piezas por talla</label>
+                    <div class="pl-compra">${cfg.tallas.map((t, k) => `<div><span>${esc(t)}</span><input id="pcT${k}" inputmode="numeric" placeholder="0"></div>`).join('')}</div></div>
+                <p class="ayuda" style="text-align:left;margin-top:-4px">Se suma a la existencia y el total se registra en 💸 Gastos (categoría Merch).</p>
                 <button class="btn-main btn-verde" onclick="guardarCompraPl()">💾 Guardar compra</button>
                 <button class="btn-main btn-gris" onclick="cerrarModal()">Cancelar</button>`;
             $('modal').classList.add('show');
         }
         async function guardarCompraPl() {
-            const py = DATA.playeras;
-            const items = py.tallas.map((t, k) => ({ talla: t, cantidad: aNum($('pcT' + k).value) || 0 })).filter(x => x.cantidad > 0);
+            const cfg = prodCfg(PC_PROD);
+            const items = cfg.tallas.map((t, k) => ({ talla: t, cantidad: aNum($('pcT' + k).value) || 0 })).filter(x => x.cantidad > 0);
             if (!items.length) return alert('Escribe cuántas piezas compraste de cada talla.');
-            if (!(await enviar({ accion: 'compraPlayeras', fecha: $('pcFecha').value, costo: aNum($('pcCosto').value) || 0, items }))) return;
+            if (!(await enviar({ accion: 'compraPlayeras', producto: PC_PROD, fecha: $('pcFecha').value, costo: aNum($('pcCosto').value) || 0, items }))) return;
             toast('✅ Compra registrada'); render();
         }
-        function formConfigPlayeras() {
-            const py = DATA.playeras;
+        let CF_PROD = 'Playera';
+        function formConfigPlayeras(prod) {
+            CF_PROD = prod || CF_PROD;
+            const cfg = prodCfg(CF_PROD);
             $('modalIn').innerHTML = `
-                <h2>⚙️ Playeras</h2>
+                <h2>⚙️ Merch</h2>
+                ${tabsProd(CF_PROD, 'formConfigPlayeras')}
                 <div class="dos">
-                    <div class="campo"><label>Precio de venta</label><input id="cfPrecio" inputmode="decimal" value="${py.precio || ''}"></div>
-                    <div class="campo"><label>Costo por pieza</label><input id="cfCosto" inputmode="decimal" value="${py.costo || ''}"></div>
+                    <div class="campo"><label>Precio de venta</label><input id="cfPrecio" inputmode="decimal" value="${cfg.precio || ''}"></div>
+                    <div class="campo"><label>Costo por pieza</label><input id="cfCosto" inputmode="decimal" value="${cfg.costo || ''}"></div>
                 </div>
-                <div class="campo"><label>Tallas (separadas por coma)</label><input id="cfTallas" type="text" value="${esc(py.tallas.join(', '))}"></div>
+                <div class="campo"><label>Tallas de ${MERCH[CF_PROD].plural.toLowerCase()} (separadas por coma)</label><input id="cfTallas" type="text" value="${esc(cfg.tallas.join(', '))}"></div>
                 <button class="btn-main btn-verde" onclick="guardarConfigPl()">💾 Guardar</button>
                 <button class="btn-main btn-gris" onclick="cerrarModal()">Cancelar</button>`;
             $('modal').classList.add('show');
         }
         async function guardarConfigPl() {
             const tallas = $('cfTallas').value.split(',').map(t => t.trim()).filter(Boolean);
-            if (!(await enviar({ accion: 'configPlayeras', precio: aNum($('cfPrecio').value) || 0, costo: aNum($('cfCosto').value) || 0, tallas }))) return;
+            if (!(await enviar({ accion: 'configPlayeras', producto: CF_PROD, precio: aNum($('cfPrecio').value) || 0, costo: aNum($('cfCosto').value) || 0, tallas }))) return;
             toast('✅ Guardado'); render();
         }
 
