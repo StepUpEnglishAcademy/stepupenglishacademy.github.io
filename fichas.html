@@ -1583,8 +1583,8 @@ En el concepto escriba el nombre del alumno, por favor.`;
 
         function enviarWhatsApp() {
             const a = IMG.alumno, num = waNumero(a.telefono);
-            const saludo = a.padre ? `Hola ${a.padre.split(' ')[0]}` : 'Hola';
-            const txt = `${saludo}, le comparto el reporte de ${MESES[Number(IMG.mes.slice(5, 7)) - 1]} de ${a.alumno.split(' ')[0]} en ${ESCUELA} 😊`;
+            const saludo = '¡Hola!';
+            const txt = `${saludo} Le comparto el reporte de ${MESES[Number(IMG.mes.slice(5, 7)) - 1]} de ${a.alumno.split(' ')[0]} en ${ESCUELA} 😊`;
             let copiado = false;
             try {
                 if (navigator.clipboard && window.ClipboardItem) {
@@ -1630,12 +1630,12 @@ En el concepto escriba el nombre del alumno, por favor.`;
 
         function textoRecordatorio(a) {
             const p = a.pago, nombre = a.alumno.split(' ')[0];
-            const saludo = a.padre ? `Hola ${a.padre.split(' ')[0]}` : 'Hola';
+            const saludo = '¡Hola!';
             if (p.adeudo > 0) {
                 const t = textoPendientes(a);
-                return `${saludo}, ¿cómo está? 😊\n\nLe recordamos amablemente que ${nombre} tiene el siguiente saldo pendiente en ${ESCUELA}:\n\n${t.lineas}\n\n*Total a pagar: ${dinero(t.total)}*${datosPago()}\n\n¡Muchas gracias!`;
+                return `${saludo} ¿Cómo está? 😊\n\nLe recordamos amablemente que ${nombre} tiene el siguiente saldo pendiente en ${ESCUELA}:\n\n${t.lineas}\n\n*Total a pagar: ${dinero(t.total)}*${datosPago()}\n\n¡Muchas gracias!`;
             }
-            return `${saludo}, ¿cómo está? 😊\n\nLe recordamos que la mensualidad de ${fMes(p.proximoMes)} de ${nombre} (${dinero(p.mensualidad)}) vence el ${fDia(p.proximo)}.${datosPago()}\n\n¡Muchas gracias! — ${ESCUELA}`;
+            return `${saludo} ¿Cómo está? 😊\n\nLe recordamos que la mensualidad de ${fMes(p.proximoMes)} de ${nombre} (${dinero(p.mensualidad)}) vence el ${fDia(p.proximo)}.${datosPago()}\n\n¡Muchas gracias! — ${ESCUELA}`;
         }
 
         function recordatorio(id) {
@@ -1744,7 +1744,7 @@ En el concepto escriba el nombre del alumno, por favor.`;
 
         function confirmacionPago() {
             const a = alumno(PAGO.id), r = PAGO.resumen;
-            const saludo = a.padre ? `Hola ${a.padre.split(' ')[0]}` : 'Hola';
+            const saludo = '¡Hola!';
             const extra = a.pago && a.pago.adeudo > 0 ? `\n\nSaldo pendiente: ${dinero(a.pago.adeudo)}.` : '';
             const txt = `${saludo} 😊\n\nConfirmamos de recibido su pago de *${dinero(r.monto)}* por ${r.concepto} de ${fMes(r.mes)} de ${a.alumno.split(' ')[0]}.${extra}\n\n¡Muchas gracias! — ${ESCUELA}`;
             abrirWhatsApp(waNumero(a.telefono), txt);
@@ -2227,30 +2227,30 @@ En el concepto escriba el nombre del alumno, por favor.`;
 
         function textoPlantilla(k, a) {
             const p = a.pago, nombre = a.alumno.split(' ')[0];
-            const saludo = a.padre ? `Hola ${a.padre.split(' ')[0]}` : 'Hola';
+            const saludo = '¡Hola!';
             const datos = datosPago();
             const lineas = p.detalle.map(d => `• ${etiquetaCargo(d)}: ${dinero(d.monto)}`).join('\n');
             const total = `*Total: ${dinero(p.adeudo)}*`;
             if (k === 'preventivo') {
                 const pr = proxPendiente(a) || { mes: p.proximoMes, vence: p.proximo };
                 if (p.adeudo > 0) { const t = textoPendientes(a);
-                    return `${saludo}, ¿cómo está? 😊\n\nLe compartimos los pagos pendientes de ${nombre}:\n\n${t.lineas}\n\n*Total a pagar: ${dinero(t.total)}*${datos}\n\n¡Muchas gracias! — ${ESCUELA}`; }
-                return `${saludo}, ¿cómo está? 😊\n\nLe recordamos que la mensualidad de ${fMes(pr.mes)} de ${nombre} (${dinero(p.mensualidad)}) vence el ${fLarga(pr.vence)}.${datos}\n\n¡Muchas gracias! — ${ESCUELA}`;
+                    return `${saludo} ¿Cómo está? 😊\n\nLe compartimos los pagos pendientes de ${nombre}:\n\n${t.lineas}\n\n*Total a pagar: ${dinero(t.total)}*${datos}\n\n¡Muchas gracias! — ${ESCUELA}`; }
+                return `${saludo} ¿Cómo está? 😊\n\nLe recordamos que la mensualidad de ${fMes(pr.mes)} de ${nombre} (${dinero(p.mensualidad)}) vence el ${fLarga(pr.vence)}.${datos}\n\n¡Muchas gracias! — ${ESCUELA}`;
             }
             if (k === 'hoy') {
                 const pr = mesesDe(a).find(x => !x.pagado && x.vence === hoy()) || { mes: hoy().slice(0, 7) };
                 const otros = p.detalle.filter(d => !(d.concepto === 'Mensualidad' && !d.fila && d.mes === pr.mes));
                 const extra = otros.length ? `\n\nPagos pendientes:\n${textoPendientes(a).lineas}\n\n*Total a pagar: ${dinero(textoPendientes(a).total)}*` : '';
-                return `${saludo}, buen día 😊\n\nLe recordamos que hoy es la fecha de pago de la mensualidad de ${fMes(pr.mes)} de ${nombre} (${dinero(p.mensualidad)}).${extra}${datos}\n\nSi ya realizó su pago, le pedimos ignorar este mensaje. ¡Gracias! — ${ESCUELA}`;
+                return `${saludo} Buen día 😊\n\nLe recordamos que hoy es la fecha de pago de la mensualidad de ${fMes(pr.mes)} de ${nombre} (${dinero(p.mensualidad)}).${extra}${datos}\n\nSi ya realizó su pago, le pedimos ignorar este mensaje. ¡Gracias! — ${ESCUELA}`;
             }
             if (k === 'seguimiento') {
                 const t = textoPendientes(a);
-                return `${saludo}, ¿cómo está? 😊\n\nLe escribimos porque aún no vemos reflejado el pago de ${nombre}:\n\n${t.lineas}\n\n*Total a pagar: ${dinero(t.total)}*\n\nSi ya lo realizó, ¿nos podría compartir su comprobante para registrarlo?${datos}\n\n¡Muchas gracias! — ${ESCUELA}`;
+                return `${saludo} ¿Cómo está? 😊\n\nLe escribimos porque aún no vemos reflejado el pago de ${nombre}:\n\n${t.lineas}\n\n*Total a pagar: ${dinero(t.total)}*\n\nSi ya lo realizó, ¿nos podría compartir su comprobante para registrarlo?${datos}\n\n¡Muchas gracias! — ${ESCUELA}`;
             }
             if (k === 'formal')
-                return `${saludo}, buen día.\n\nLe damos seguimiento al saldo pendiente de ${nombre} en ${ESCUELA}:\n\n${lineas}\n\n${total}\n\n¿Nos podría confirmar en qué fecha podrá realizar el pago? Si necesita organizarlo de otra forma, con gusto lo platicamos.${datos}\n\nQuedamos atentos, gracias.`;
+                return `${saludo} Buen día.\n\nLe damos seguimiento al saldo pendiente de ${nombre} en ${ESCUELA}:\n\n${lineas}\n\n${total}\n\n¿Nos podría confirmar en qué fecha podrá realizar el pago? Si necesita organizarlo de otra forma, con gusto lo platicamos.${datos}\n\nQuedamos atentos, gracias.`;
             if (k === 'cita')
-                return `${saludo}, buen día.\n\nNos gustaría platicar con usted sobre la cuenta de ${nombre}, que tiene un saldo pendiente de ${dinero(p.adeudo)}.\n\n¿Tendrá unos minutos esta semana para una llamada o para pasar a la escuela? Queremos encontrar juntos la mejor opción para que ${nombre} siga con sus clases sin contratiempos.\n\nQuedamos atentos. — ${ESCUELA}`;
+                return `${saludo} Buen día.\n\nNos gustaría platicar con usted sobre la cuenta de ${nombre}, que tiene un saldo pendiente de ${dinero(p.adeudo)}.\n\n¿Tendrá unos minutos esta semana para una llamada o para pasar a la escuela? Queremos encontrar juntos la mejor opción para que ${nombre} siga con sus clases sin contratiempos.\n\nQuedamos atentos. — ${ESCUELA}`;
             if (k === 'gracias') {
                 const u = p.ultimos[0];
                 return `${saludo} 😊\n\nConfirmamos de recibido su pago de *${dinero(u.pagada)}* por ${({ 'Mensualidad': 'la mensualidad', 'Inscripción': 'la inscripción', 'Material': 'el material' })[u.concepto] || u.concepto} de ${nombre} (${fDia(u.fecha)}).${p.adeudo > 0 ? `\n\nSaldo pendiente: ${dinero(p.adeudo)}.` : ''}\n\n¡Muchas gracias! — ${ESCUELA}`;
@@ -2720,7 +2720,7 @@ En el concepto escriba el nombre del alumno, por favor.`;
                 { txt: 'Material <small>(ganancia)</small>', v: ingC('Material'), c: '#1baf7a', sub: `de ${dinero(brutoC('Material'))} cobrados` },
                 { txt: 'Tienda <small>(ganancia)</small>', v: ingC('Tienda'), c: '#eda100', sub: `de ${dinero(brutoC('Tienda'))} vendidos` },
                 { txt: 'Actividades', v: ingC('Actividades'), c: '#e34948' },
-                { txt: 'Merch <small>(playeras y sudaderas)</small>', v: ingC('Merch'), c: '#95a5a6' },
+                { txt: 'Merch <small>(ganancia)</small>', v: ingC('Merch'), c: '#95a5a6', sub: `de ${dinero(brutoC('Merch'))} cobrados` },
                 { txt: 'Otros ingresos', v: Math.max(0, Math.round((ing - fijos.reduce((t, c) => t + ingC(c), 0)) * 100) / 100), c: '#95a5a6' }
             ];
             // En la dona, playeras y otros ingresos van juntos (gris); en Métricas, cada uno en su renglón
@@ -3841,8 +3841,8 @@ En el concepto escriba el nombre del alumno, por favor.`;
         }
         function recordarAct(k) {
             const i = ACT_INS[k], a = actividad(i.act);
-            const saludo = i.tutor ? `Hola ${i.tutor.split(' ')[0]}` : 'Hola';
-            abrirWhatsApp(waNumero(i.telefono), `${saludo}, ¿cómo está? 😊\n\nLe recordamos que queda pendiente un saldo de *${dinero(i.total - i.pagado)}* de ${i.nino.split(' ')[0]} por ${a.nombre}.${datosPago()}\n\n¡Muchas gracias! — ${ESCUELA}`);
+            const saludo = '¡Hola!';
+            abrirWhatsApp(waNumero(i.telefono), `${saludo} ¿Cómo está? 😊\n\nLe recordamos que queda pendiente un saldo de *${dinero(i.total - i.pagado)}* de ${i.nino.split(' ')[0]} por ${a.nombre}.${datosPago()}\n\n¡Muchas gracias! — ${ESCUELA}`);
         }
         function formGastoAct(actId) {
             const a = actividad(actId);
@@ -3872,7 +3872,9 @@ En el concepto escriba el nombre del alumno, por favor.`;
         // =====================================================================
         const MERCH = { Playera: { ico: '👕', plural: 'Playeras' }, Sudadera: { ico: '🧥', plural: 'Sudaderas' } };
         const prodCfg = prod => ((DATA.playeras || {}).productos || {})[prod] || { tallas: [], precio: 0, costo: 0 };
-        let PL_LISTA = [], PV_PROD = 'Playera';
+        let PL_LISTA = [], PV_PROD = 'Playera', MERCH_MES = '', MERCH_PEND = false;
+        // Ganancia de una venta: lo que pagó, menos el costo de la pieza (proporcional si pagó una parte)
+        const gananciaMerch = v => v.precio > 0 ? v.pagado * Math.max(0, v.precio - (v.costo || 0)) / v.precio : 0;
         function stockPlayeras(prod) {
             const py = DATA.playeras || { ventas: [], compras: [] }, st = {};
             prodCfg(prod).tallas.forEach(t => st[t] = { compradas: 0, vendidas: 0 });
@@ -3885,8 +3887,14 @@ En el concepto escriba el nombre del alumno, por favor.`;
             const py = DATA.playeras || { ventas: [], compras: [], tallas: [], precio: 0 };
             header('👕 Merch', !DESK, `<button class="btn-mini" onclick="formVentaPlayera()">➕${DESK ? ' Venta' : ''}</button><button class="btn-mini" onclick="formCompraPlayeras()">📦${DESK ? ' Compra' : ''}</button><button class="btn-mini" onclick="formConfigPlayeras()">⚙️</button>`);
             if (DESK) lleno();
-            PL_LISTA = py.ventas.slice().sort((a, b) => (a.entregada - b.entregada) || (a.fecha < b.fecha ? 1 : -1));
+            if (!MERCH_MES) MERCH_MES = hoy().slice(0, 7);
+            const pendiente = v => !v.entregada || v.pagado < v.precio;
+            // Lista: las ventas del mes elegido, o todas las pendientes (sin entregar o sin pagar) de cualquier mes
+            PL_LISTA = py.ventas.filter(v => MERCH_PEND ? pendiente(v) : (v.fecha || '').slice(0, 7) === MERCH_MES)
+                .sort((a, b) => (a.entregada - b.entregada) || (a.fecha < b.fecha ? 1 : -1));
             const porEntregar = py.ventas.filter(v => !v.entregada).length, porCobrar = py.ventas.reduce((t, v) => t + Math.max(0, v.precio - v.pagado), 0);
+            const delMes = py.ventas.filter(v => (v.fecha || '').slice(0, 7) === MERCH_MES);
+            const cobradoMes = delMes.reduce((t, v) => t + v.pagado, 0), ganMes = delMes.reduce((t, v) => t + gananciaMerch(v), 0);
             const sinPrecio = Object.keys(MERCH).filter(p => !prodCfg(p).precio).map(p => MERCH[p].plural.toLowerCase());
             const tiles = prod => { const st = stockPlayeras(prod);
                 return `<div class="pl-grupo"><div class="pl-tit">${MERCH[prod].ico} ${MERCH[prod].plural}</div><div class="pl-tallas">${Object.keys(st).map(t => { const ex = st[t].compradas - st[t].vendidas;
@@ -3895,8 +3903,14 @@ En el concepto escriba el nombre del alumno, por favor.`;
             main(`
                 ${Object.keys(MERCH).map(tiles).join('')}
                 ${sinPrecio.length ? `<div class="aviso" style="margin:0 0 12px">⚙️ Pon el precio de ${sinPrecio.join(' y ')} con el botón ⚙️ para que se llene solo al vender.</div>` : ''}
+                <div class="pc-barra merch-barra">
+                    ${MERCH_PEND ? `<b>⏳ Pendientes de todos los meses</b>` : selMes('MERCH_MES', MERCH_MES)}
+                    <div class="grow"></div>
+                    <button class="btn-mini ${MERCH_PEND ? 'btn-cola' : ''}" onclick="MERCH_PEND = !MERCH_PEND; render()">${MERCH_PEND ? '📅 Ver por mes' : `⏳ Pendientes (${py.ventas.filter(pendiente).length})`}</button>
+                </div>
                 <div class="res-card pl-ventas">
-                    <div class="res-tit"><b>Ventas</b><span class="sub" style="margin:0">${porEntregar} por entregar · ${dinero(porCobrar)} por cobrar</span></div>
+                    <div class="res-tit"><b>Ventas</b><span class="sub" style="margin:0">${MERCH_PEND ? `${porEntregar} por entregar · ${dinero(porCobrar)} por cobrar`
+                        : `${delMes.length} vendida${delMes.length === 1 ? '' : 's'} · cobrado ${dinero(cobradoMes)} · <b style="color:#1e8449">ganancia ${dinero(ganMes)}</b>`}</span></div>
                     ${PL_LISTA.length && !DESK ? `<div class="lista" style="margin-top:0;box-shadow:none">${PL_LISTA.map((v, k) => `<div class="fila" style="cursor:default;padding:12px 4px">
                             <span class="inv-emoji" style="font-size:0.9rem;font-weight:800;line-height:1.1;text-align:center">${art(v)}<br>${esc(v.talla)}</span>
                             <span class="fila-nom">${esc(v.nombre)}<br><span class="res-grupo">${v.fecha ? fFecha(v.fecha) : 'Historial'} · ${v.pagado >= v.precio ? 'pagada' : `<b class="rojo">debe ${dinero(v.precio - v.pagado)}</b>`}${v.act && actividad(v.act) ? ' · 🎉 ' + esc(actividad(v.act).nombre) : ''}</span></span>
@@ -3911,7 +3925,7 @@ En el concepto escriba el nombre del alumno, por favor.`;
                             <td class="num">${v.pagado >= v.precio ? dinero(v.pagado) : `<b class="rojo">${dinero(v.pagado)}</b>`}</td>
                             <td>${v.entregada ? '✅ Entregada' : `<button class="btn-mini" onclick="entregarPlayera(${k})">📦 Entregar</button>`}</td>
                             <td class="acc"><button class="b-pago" title="Editar" onclick="formVentaPlayera(${k})">✏️</button><button class="b-borrar" title="Borrar" onclick="borrarPlayeraUI(${k})">✕</button></td></tr>`).join('')}</tbody></table></div>`
-                      : '<div class="vacio" style="padding:30px 10px">Sin ventas registradas.</div>'}
+                      : `<div class="vacio" style="padding:30px 10px">${MERCH_PEND ? '¡Nada pendiente! Todo está pagado y entregado.' : 'Sin ventas en ' + nombreMes(MERCH_MES) + '.'}</div>`}
                 </div>`);
         }
         // Botones para elegir Playera / Sudadera dentro de los formularios
